@@ -1,0 +1,3 @@
+p,AIC,BIC,HQIC,portmanteau_pvalue,normality_pvalue,stable
+6,-19.3869,-19.1257,-19.288,0.0625,0.0,True
+8,-19.4249,-19.0808,-19.2947,0.3098,0.0,True

@@ -1,0 +1,19 @@
+det_order,det_label,test,H0,Statistic,CV 90%,CV 95%,CV 99%,Reject 5%?
+-1,no deterministic term,Trace,r <= 0,20.6457,21.7781,24.2761,29.5147,No
+-1,no deterministic term,Trace,r <= 1,8.8732,10.4741,12.3212,16.364,No
+-1,no deterministic term,Trace,r <= 2,1.3232,2.9762,4.1296,6.9406,No
+-1,no deterministic term,Max Eigenvalue,r = 0,11.7725,15.7175,17.7961,22.2519,No
+-1,no deterministic term,Max Eigenvalue,r = 1,7.55,9.4748,11.2246,15.0923,No
+-1,no deterministic term,Max Eigenvalue,r = 2,1.3232,2.9762,4.1296,6.9406,No
+0,restricted constant (current spec),Trace,r <= 0,23.9733,27.0669,29.7961,35.4628,No
+0,restricted constant (current spec),Trace,r <= 1,12.2609,13.4294,15.4943,19.9349,No
+0,restricted constant (current spec),Trace,r <= 2,1.4658,2.7055,3.8415,6.6349,No
+0,restricted constant (current spec),Max Eigenvalue,r = 0,11.7124,18.8928,21.1314,25.865,No
+0,restricted constant (current spec),Max Eigenvalue,r = 1,10.7951,12.2971,14.2639,18.52,No
+0,restricted constant (current spec),Max Eigenvalue,r = 2,1.4658,2.7055,3.8415,6.6349,No
+1,unrestricted constant + restricted trend,Trace,r <= 0,22.772,32.0645,35.0116,41.0815,No
+1,unrestricted constant + restricted trend,Trace,r <= 1,7.5878,16.1619,18.3985,23.1485,No
+1,unrestricted constant + restricted trend,Trace,r <= 2,2.6543,2.7055,3.8415,6.6349,No
+1,unrestricted constant + restricted trend,Max Eigenvalue,r = 0,15.1842,21.8731,24.2522,29.2631,No
+1,unrestricted constant + restricted trend,Max Eigenvalue,r = 1,4.9334,15.0006,17.1481,21.7465,No
+1,unrestricted constant + restricted trend,Max Eigenvalue,r = 2,2.6543,2.7055,3.8415,6.6349,No

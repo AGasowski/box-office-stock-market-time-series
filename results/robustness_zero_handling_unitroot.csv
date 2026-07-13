@@ -1,0 +1,16 @@
+category,item,metric,value_original,value_alternative,abs_delta,note
+unit_root,BO_DIS,ADF_level_pval,0.0,0.0,0.0,
+unit_root,BO_DIS,ADF_diff_pval,0.0,0.0,0.0,
+unit_root,BO_DIS,KPSS_level_pval,0.0739,0.01,0.0639,
+unit_root,BO_DIS,KPSS_diff_pval,0.1,0.1,0.0,
+unit_root,BO_DIS,conclusion,I(0),ambiguous,,CHANGED
+unit_root,BO_CMCSA,ADF_level_pval,0.0,0.0002,0.0002,
+unit_root,BO_CMCSA,ADF_diff_pval,0.0,0.0,0.0,
+unit_root,BO_CMCSA,KPSS_level_pval,0.01,0.01,0.0,
+unit_root,BO_CMCSA,KPSS_diff_pval,0.1,0.1,0.0,
+unit_root,BO_CMCSA,conclusion,ambiguous,ambiguous,,unchanged
+unit_root,BO_SONY,ADF_level_pval,0.0,0.0,0.0,
+unit_root,BO_SONY,ADF_diff_pval,0.0,0.0,0.0,
+unit_root,BO_SONY,KPSS_level_pval,0.01,0.01,0.0,
+unit_root,BO_SONY,KPSS_diff_pval,0.1,0.1,0.0,
+unit_root,BO_SONY,conclusion,ambiguous,ambiguous,,unchanged

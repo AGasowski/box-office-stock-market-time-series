@@ -1,0 +1,5 @@
+method,cmcsa_share_h10,sony_share_h10,cmcsa_pct,sony_pct
+"Order 1 (original): DIS, CMCSA, SONY",0.2412,0.1806,24.12,18.06
+"Order 2 (reverse): SONY, CMCSA, DIS",0.0184,0.0091,1.84,0.91
+"Order 3: CMCSA, DIS, SONY",0.0186,0.0976,1.86,9.76
+"Generalized (GFEVD, order-invariant)",0.1836,0.1428,18.36,14.28

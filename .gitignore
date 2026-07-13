@@ -1,0 +1,14 @@
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+proposal/*.aux
+proposal/*.log
+proposal/*.out
+proposal/*.fls
+proposal/*.fdb_latexmk
+proposal/*.synctex.gz
+__pycache__/
+*.pyc

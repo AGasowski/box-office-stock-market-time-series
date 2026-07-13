@@ -1,0 +1,1394 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[a4paper,margin=3cm]{geometry}
+
+% Mathematics
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{bm}
+
+% Figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{longtable}
+
+% Links
+\usepackage[hidelinks]{hyperref}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{example}[theorem]{Example}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Common notation
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\tr}{\operatorname{tr}}
+
+\title[Box Office Revenue and Stock Market Performance]{Box Office Revenue and Stock Market Performance of Major Hollywood Studios: A Multivariate Time Series Analysis}
+\author{Alexandre Gasowski}
+\date{}
+
+\keywords{multivariate time series, vector autoregression, cointegration, Johansen test, Granger causality, box office revenue}
+
+\begin{document}
+
+\begin{abstract}
+This paper investigates the relationship between the weekly box office revenues
+of three major Hollywood studios (Walt Disney (\texttt{DIS}),
+Comcast/Universal (\texttt{CMCSA}), and Sony (\texttt{SONY})) and the weekly
+stock returns of their parent companies over 2000-2020.
+Unit root tests establish that box office revenues are stationary $I(0)$ processes
+while stock prices are $I(1)$, precluding a joint cointegration analysis.
+The Johansen test applied to the three stock price series finds no cointegrating
+relationship ($r = 0$), indicating that the three studio valuations do not share
+a common long-run stochastic trend despite operating in the same industry.
+A VAR(8) model in first differences with box office revenues as exogenous regressors 
+identifies three nominally significant cross-studio Granger causal relationships: 
+Sony's box office revenues predicting Disney's returns at lag 3 (p = 0.025), 
+Universal's revenues predicting Sony's returns at lag 1 (p = 0.042), and 
+Universal's revenues predicting Disney's returns at lag 8 (p = 0.015). However, 
+none survives correction for multiple testing across the nine pairs examined. 
+Variance decomposition suggests an asymmetric role for Disney in cross-market
+transmission, with its shocks accounting for $18.4\%$ of Comcast's and $14.3\%$
+of Sony's forecast error variance under an order-invariant measure, while
+Disney's own variance is $98.5\%$ self-determined.
+These results suggest that weekly theatrical performance functions as a 
+cross-studio sectoral demand signal rather than firm-specific information 
+priced into a studio's own equity.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The film industry constitutes one of the largest and most globally integrated
+entertainment markets. The theatrical performance of major studios, measured by
+weekly box office revenues, represents a key indicator of both consumer demand
+and the creative output of the studios' parent conglomerates. At the same time,
+the equity valuations of these conglomerates are determined by a broad array of
+macroeconomic and financial factors, of which box office performance represents
+only one component. A growing empirical literature links theatrical
+performance to studio valuations: movie releases move stock prices
+depending on competitive positioning \cite{joshi2009}, box office revenues
+are heavy-tailed and volatile \cite{devany1999}, and blockbuster releases
+predict stock reactions with a one-week lag \cite{hongwei2025}.
+
+This paper addresses the following questions. First, do the stock prices of the
+three dominant Hollywood conglomerates, namely Walt Disney, Comcast, and Sony,
+share a common long-run stochastic trend, as would be expected from firms
+operating in the same industry and exposed to the same macroeconomic environment?
+Second, does the weekly box office performance of each studio contribute to
+explaining short-run deviations from this long-run equilibrium?
+
+The first question is addressed through the Johansen cointegration framework
+\cite{johansen1991}, applied to the system of log stock prices with lag order
+$p = 8$ selected via residual diagnostics. The second is addressed through a
+VAR in first differences with box office revenues as exogenous variables
+(VAR-X), given that the Johansen test concludes $r = 0$.
+
+A key preliminary finding motivates this modeling choice: unit root tests
+(ADF and KPSS) show that box office revenue series are stationary
+$I(0)$ processes, while stock price series are $I(1)$. This heterogeneity
+precludes a fully endogenous treatment of box office in the cointegration system.
+Furthermore, the Johansen test finds no cointegrating relationship among the
+three stock price series, precluding a VECM and pointing instead to a VAR in
+first differences as the appropriate framework.
+
+In brief, the main findings are as follows. The three stock price series are
+found to be $I(1)$ and not cointegrated, so that no error-correction
+representation exists for the system. A VAR-X model in log-returns, with box
+office revenues entering as exogenous regressors, identifies three nominally
+significant cross-studio Granger causal links, only one of which is robust to
+correction for multiple testing considerations and to an alternative treatment
+of zero-revenue weeks, and finds an asymmetric, order-sensitive role for
+Disney in cross-market shock transmission.
+
+The remainder of the paper is organized as follows. Section~\ref{sec:prelim}
+introduces the preliminary notation and theoretical results used throughout
+the analysis. Section~\ref{sec:data} describes the data sources,
+pre-processing steps, and exploratory analysis. Section~\ref{sec:unitroot}
+reports unit root test results. Section~\ref{sec:varspec} specifies and
+estimates the VAR model. Section~\ref{sec:coint} presents the Johansen
+cointegration test results. Section~\ref{sec:varx} presents the VAR-X
+estimation, Granger causality tests, impulse response functions, and variance
+decomposition. Section~\ref{sec:conclusion} concludes.
+
+% =============================================================================
+% PRELIMINARIES
+% =============================================================================
+
+\FloatBarrier
+\section{Preliminaries}
+\label{sec:prelim}
+
+This section recalls the theoretical results from the course \cite{hager2026}
+that are used throughout the empirical analysis. Only material directly
+relevant to the modeling choices below is included.
+
+\begin{definition}[VAR($p$) process]
+\label{def:var}
+A vector autoregressive process of order $p$ for $X_t \in \R^d$ is defined by
+\[
+X_t = \Phi_1 X_{t-1} + \cdots + \Phi_p X_{t-p} + Z_t, \qquad
+\Phi(z) = I_d - \Phi_1 z - \cdots - \Phi_p z^p,
+\]
+where $(Z_t)$ is white noise. The process admits a causal stationary
+representation if and only if $\det \Phi(z) \neq 0$ for all $|z| \leq 1$.
+\end{definition}
+
+\begin{remark}[Information criteria]
+\label{rem:ic}
+Lag order selection relies on the criteria
+\[
+\mathrm{AIC}(r) = \log \det \widehat{\Sigma}_Z^{(r)} + \frac{2}{n} d^2 r,
+\qquad
+\mathrm{BIC}(r) = \log \det \widehat{\Sigma}_Z^{(r)} + \frac{\log n}{n} d^2 r,
+\]
+where $d^2 r$ counts the autoregressive parameters at lag order $r$.
+\end{remark}
+
+\begin{proposition}[Moving-average representation and forecast error variance]
+\label{prop:ma}
+If $X_t$ admits a causal VAR($p$) representation as in
+Definition~\ref{def:var}, its moving-average coefficients $(\Psi_j)$ satisfy
+\[
+\Psi_j = \sum_{i=1}^{\min(p,j)} \Phi_i \Psi_{j-i}, \qquad \Psi_0 = I_d,
+\]
+so that $\partial X_{t+j}/\partial Z_t = \Psi_j$. The $h$-step forecast error
+\[
+X_{t+h} - \widehat{X}_{t+h \mid t} = \sum_{j=0}^{h-1} \Psi_j Z_{t+h-j}
+\]
+has variance $\sum_{j=0}^{h-1} \Psi_j \Sigma \Psi_j^{\top}$, whose decomposition
+by shock origin yields the forecast error variance decomposition.
+\end{proposition}
+
+\begin{definition}[Cointegration and the maximum eigenvalue test]
+\label{def:coint}
+For an $I(1)$ vector process $Y_t \in \R^d$ following a VECM with long-run
+matrix $\Pi$, if $\rank(\Pi) = r$ with $0 < r < d$, then $\Pi = \alpha
+\beta^{\top}$ for $\alpha, \beta \in \R^{d \times r}$ of full column rank, and
+$\beta^{\top} Y_t$ is weakly stationary. The cointegration rank is tested
+sequentially, comparing $H_0 : \rank(\Pi) = r$ against $H_1 : \rank(\Pi) =
+r+1$ via the maximum eigenvalue statistic
+\[
+J_{\max}(r) = -n \log(1 - \widehat{\lambda}_{r+1}),
+\]
+where $\widehat{\lambda}_1 \geq \cdots \geq \widehat{\lambda}_d$ solve the
+generalized eigenvalue problem $S^{21}(S^{11})^{-1}S^{12} v = \lambda S^{22} v$.
+\end{definition}
+
+\begin{remark}[Granger causality]
+\label{rem:granger}
+In the Hilbert space prediction framework of the course (Definition 1.4 of
+\cite{hager2026}), a series $B_t$ Granger-causes $A_t$ if enlarging the
+conditioning history $\mathcal{H}_t$ to include the past of $B_t$ strictly
+reduces the mean-square one-step prediction error of $A_{t+1}$.
+\end{remark}
+
+% =============================================================================
+% DATA
+% =============================================================================
+
+\FloatBarrier
+\section{Data}
+\label{sec:data}
+
+\subsection{Sources}
+
+The dataset combines two sources. Weekly box office revenues are constructed
+from a film-level daily revenue dataset \cite{jilla2024}, which records
+daily domestic box office receipts, theater counts, and distributor
+information for approximately 3,400 films. Studios are mapped to their
+publicly traded parent companies via the following correspondence:
+
+\begin{table}[htbp]
+\centering
+\caption{Studio to ticker mapping}
+\begin{tabular}{lll}
+\toprule
+\textbf{Studio(s)} & \textbf{Parent Company} & \textbf{Ticker} \\
+\midrule
+Walt Disney Studios, Miramax, Buena Vista & The Walt Disney Company & \texttt{DIS} \\
+Universal, Focus Features, DreamWorks & Comcast Corporation & \texttt{CMCSA} \\
+Sony Pictures, Screen Gems, TriStar & Sony Group Corporation & \texttt{SONY} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each film in the dataset is assigned to a single ticker via its listed
+distributor, following the correspondence above; the daily revenues of all
+films assigned to a given ticker are then aggregated into that ticker's
+weekly box office series, as described in Section~\ref{ssec:preprocessing}.
+
+Weekly adjusted closing stock prices are downloaded via Yahoo Finance
+(\texttt{yfinance} \cite{aroussi2024}) for the period 2000--2020 at weekly frequency.
+
+\subsection{Pre-processing}
+\label{ssec:preprocessing}
+
+Daily film-level revenues are aggregated to weekly frequency by summing all
+daily revenues within each calendar week (Monday to Sunday) for each ticker.
+Weeks with no film release for a given studio are handled via linear
+interpolation prior to log transformation. The number of such zero-revenue
+weeks is heterogeneous across studios: 48 weeks (4.4\%) for \texttt{BO\_DIS},
+26 weeks (2.4\%) for \texttt{BO\_CMCSA}, and 61 weeks (5.6\%) for
+\texttt{BO\_SONY}, out of $T = 1{,}096$ weeks in total. Because zero revenue
+is economically meaningful rather than missing at random, we assess the
+sensitivity of our main results to this preprocessing choice against an
+alternative specification that keeps true zeros and applies a $\log(1+x)$
+transform instead of interpolation; this robustness check is reported in
+Sections~\ref{sec:unitroot} and~\ref{sec:varx}. The log transformation
+(applied to all series under the baseline treatment) is used to stabilize
+variance and to facilitate the interpretation of differences as approximate
+growth rates.
+
+The final dataset for the main analysis consists of $T = 1{,}096$ weekly
+observations covering the period from January 3, 2000 to December 28, 2020,
+yielding six time series: three box office series
+(\texttt{BO\_DIS}, \texttt{BO\_CMCSA}, \texttt{BO\_SONY}) and three stock
+price series (\texttt{PX\_DIS}, \texttt{PX\_CMCSA}, \texttt{PX\_SONY}).
+
+\subsection{Visual inspection of the series}
+
+Figure~\ref{fig:series_log} displays the six log-transformed series over the
+full sample period. A fundamental difference in behavior is immediately
+apparent. The three stock price series exhibit clear upward trends over the
+20-year horizon, consistent with the stochastic trending behavior
+characteristic of $I(1)$ processes. In contrast, the three box office series
+display no discernible long-run trend, oscillating within a relatively stable
+band with pronounced volatility driven by the weekly rhythm of film releases.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{plots/series_log.pdf}
+    \caption{Log-transformed box office revenues (top) and log stock prices
+    (bottom), 2000--2020. The stark contrast in persistence between the two
+    groups of series is visible.}
+    \label{fig:series_log}
+\end{figure}
+
+Figure~\ref{fig:pairs} presents each studio's box office series and stock
+price series on a dual-axis plot. In all three cases, the stock price drifts
+upward while the box office oscillates without a comparable trend, suggesting
+that the two series operate on different stochastic bases.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{plots/pairs.pdf}
+    \caption{Box office revenues (blue, left axis) vs.\ stock prices (red,
+    right axis) for DIS (top), CMCSA (middle), and SONY (bottom). The log
+    scale is used for both axes.}
+    \label{fig:pairs}
+\end{figure}
+
+\subsection{Correlation structure}
+
+The pairwise correlations between all six series reveal two features. First,
+\texttt{PX\_DIS} and \texttt{PX\_CMCSA}
+exhibit a very high contemporaneous correlation of $0.96$, reflecting their
+common exposure to U.S.\ macroeconomic cycles, interest rate movements, and
+broad equity market trends over the sample period. \texttt{PX\_SONY}, listed
+on the Tokyo Stock Exchange and exposed to the Japanese economic cycle,
+displays lower co-movement with the two American counterparts ($0.09$ and
+$0.15$). Second, all cross-correlations between box office and stock price
+series are close to zero or negative (ranging from $-0.27$ to $-0.08$),
+consistent with the absence of a contemporaneous linear relationship between
+the two types of series. This does not preclude a long-run relationship,
+which the Johansen framework of Definition~\ref{def:coint} is designed to
+detect.
+
+\subsection{Autocorrelation functions}
+
+Figure~\ref{fig:acf} displays the sample autocorrelation functions (ACF) for
+all six series up to lag 40. The contrast between the two groups is striking.
+The ACF of stock price series remains persistently high across all 40 lags,
+never entering the 95\% confidence band, which is the hallmark of a unit root
+process. The ACF of box office series, by contrast, decays rapidly, falling
+close to zero by approximately lag 5 to 10. This pattern is consistent with a
+stationary or weakly persistent process, and stands in direct contradiction to
+the behavior expected of an $I(1)$ series.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{plots/acf.pdf}
+    \caption{Sample ACF for all six series up to lag 40. The persistent ACF of
+    stock prices (right column) contrasts sharply with the rapidly decaying
+    ACF of box office series (left column).}
+    \label{fig:acf}
+\end{figure}
+
+\subsection{First differences}
+
+Figure~\ref{fig:diff} shows the first-differenced series for both groups.
+Both box office and stock price series oscillate symmetrically around zero
+after first differencing, confirming the absence of residual trends in the
+differences and suggesting that one round of differencing is sufficient.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{plots/diff.pdf}
+    \caption{First differences of log box office revenues (top) and log stock
+    prices (bottom). Both groups oscillate around zero. The pronounced
+    negative shock in 2020 corresponds to the Covid-19 theatre closures.}
+    \label{fig:diff}
+\end{figure}
+
+\subsection{Distributional properties of the modeled series}
+\label{ssec:distributions}
+
+Figure~\ref{fig:distributions} and Table~\ref{tab:distributions} report
+distributional summaries for the series exactly as they enter the VAR-X
+model of Section~\ref{sec:varx}: the stock log-returns
+$\Delta\texttt{PX\_DIS}$, $\Delta\texttt{PX\_CMCSA}$, $\Delta\texttt{PX\_SONY}$
+used as the endogenous variables, and the box office log-levels
+$\texttt{BO\_DIS}$, $\texttt{BO\_CMCSA}$, $\texttt{BO\_SONY}$ used as
+exogenous regressors (box office enters in levels rather than in first
+differences, consistent with its $I(0)$ classification, as clarified above
+and further discussed in Section~\ref{sec:unitroot}).
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{plots/distributions.pdf}
+    \caption{Histograms and kernel density estimates for the six series as
+    they enter the VAR-X model: weekly log-returns
+    $\Delta$\texttt{PX\_DIS}, $\Delta$\texttt{PX\_CMCSA}, $\Delta$\texttt{PX\_SONY}
+    (top row, endogenous) and log box office levels
+    $\texttt{BO\_DIS}$, $\texttt{BO\_CMCSA}$, $\texttt{BO\_SONY}$
+    (bottom row, exogenous), with a normal density of matching mean and
+    variance overlaid for reference. All six series reject normality under
+    the Jarque-Bera test ($p < 0.001$; see Table~\ref{tab:distributions}).}
+    \label{fig:distributions}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Distributional summary statistics for the series as they enter
+the VAR-X model: stock log-returns (endogenous, first-differenced) and
+box office log-levels (exogenous, undifferenced)}
+\label{tab:distributions}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Series} & Mean & Std.\ dev. & Skewness & Excess kurtosis
+& JB statistic & JB $p$-value \\
+\midrule
+$\Delta$\texttt{PX\_DIS}   & 0.0018 & 0.0393 & $-0.57$ & 5.55 & 1466.7 & 0.000 \\
+$\Delta$\texttt{PX\_CMCSA} & 0.0014 & 0.0418 & \phantom{$-$}0.14 & 3.45 & 546.2 & 0.000 \\
+$\Delta$\texttt{PX\_SONY}  & 0.0000 & 0.0482 & $-0.49$ & 3.98 & 766.3 & 0.000 \\
+\midrule
+\texttt{BO\_DIS}   & 16.53 & 1.44 & $-0.88$ & 1.04 & 189.6  & 0.000 \\
+\texttt{BO\_CMCSA} & 16.77 & 1.21 & $-1.49$ & 3.91 & 1101.0 & 0.000 \\
+\texttt{BO\_SONY}  & 16.10 & 1.55 & $-1.21$ & 1.82 & 416.9  & 0.000 \\
+\bottomrule
+\multicolumn{7}{l}{\footnotesize JB: Jarque-Bera test of normality
+(H$_0$: skewness $=0$, excess kurtosis $=0$).} \\
+\end{tabular}
+\end{table}
+
+All six series reject normality under the Jarque-Bera test ($p < 0.001$).
+The return series display the excess kurtosis (3.4 to 5.6) characteristic
+of weekly financial returns, together with a mild negative skew for DIS and
+SONY, consistent with the asymmetric response to negative news typically
+observed in equity markets. The box office series show pronounced negative
+skewness (ranging from $-0.88$ for \texttt{BO\_DIS} to $-1.49$ for
+\texttt{BO\_CMCSA}), reflecting the natural lower bound near zero combined
+with occasional large blockbuster releases; this is consistent with, and
+further corroborates, the discrete spike-and-revert dynamics discussed in
+Section~\ref{sec:unitroot}. Neither departure from normality invalidates
+the VAR-X estimation, whose validity relies on stationarity rather than
+normality of the innovations, but both motivate the residual non-normality
+already reported for the VAR(8) model in Section~\ref{ssec:lagdiag}.
+
+% =============================================================================
+% UNIT ROOT TESTS
+% =============================================================================
+
+\FloatBarrier
+\section{Unit Root Tests}
+\label{sec:unitroot}
+
+\subsection{Methodology}
+
+We apply two complementary unit root tests to each series, both on the level
+and on the first difference. The Augmented Dickey-Fuller (ADF) test
+\cite{dickey1979} tests the null hypothesis of a unit root against the
+alternative of stationarity, with the lag order selected automatically via
+AIC. The KPSS test \cite{kpss1992} reverses the hypotheses: the null is
+stationarity and the alternative is a unit root. The joint use of ADF and
+KPSS allows distinguishing four scenarios. Unless otherwise noted, all
+hypothesis tests reported in this paper (ADF, KPSS, Portmanteau, Johansen,
+Granger causality) use a 5\% significance level as the decision threshold;
+occasional references to a 1\% level (e.g., in Section~\ref{sec:unitroot})
+describe the strength of a rejection (i.e., that it would hold even under a
+stricter threshold) rather than a different decision rule.
+
+\begin{table}[htbp]
+\centering
+\caption{Interpretation of joint ADF and KPSS results}
+\begin{tabular}{ccl}
+\toprule
+\textbf{ADF} & \textbf{KPSS} & \textbf{Conclusion} \\
+\midrule
+Does not reject & Rejects & $I(1)$: clearly non-stationary \\
+Rejects & Does not reject & $I(0)$: clearly stationary \\
+Does not reject & Does not reject & Ambiguous \\
+Rejects & Rejects & Ambiguous \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results}
+
+Table~\ref{tab:unitroot} summarizes the test statistics and conclusions for
+all six series. $p$-values are reported throughout; for ADF, the null
+hypothesis is the presence of a unit root; for KPSS, the null is
+stationarity.
+
+\begin{table}[htbp]
+\centering
+\caption{Unit root test results for level and first-differenced series ($p$-values)}
+\label{tab:unitroot}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{2}{c}{\textbf{ADF}} & \multicolumn{2}{c}{\textbf{KPSS}} & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Series} & Level & $\Delta$ & Level & $\Delta$
+& \textbf{Conclusion} \\
+\midrule
+\texttt{BO\_DIS}   & 0.000 & 0.000 & 0.074 & $\geq$0.10 & $I(0)$ \\
+\texttt{BO\_CMCSA} & 0.000 & 0.000 & 0.012 & $\geq$0.10 & Ambiguous \\
+\texttt{BO\_SONY}  & 0.000 & 0.000 & 0.010 & $\geq$0.10 & Ambiguous \\
+\midrule
+\texttt{PX\_DIS}   & 0.284 & 0.000 & $\leq$0.01 & $\geq$0.10 & $I(1)$ \\
+\texttt{PX\_CMCSA} & 0.662 & 0.000 & $\leq$0.01 & 0.088 & $I(1)$ \\
+\texttt{PX\_SONY}  & 0.849 & 0.000 & $\leq$0.01 & $\geq$0.10 & $I(1)$ \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Note: ADF null is unit root; KPSS null
+is stationarity. $\Delta$ denotes first difference.} \\
+\multicolumn{6}{l}{\footnotesize KPSS $p$-values reported as bounds following
+statsmodels convention. Significance level: 5\%.}
+\end{tabular}
+\end{table}
+
+\subsection{Discussion}
+
+The results reveal a clear dichotomy between the two groups of series.
+
+\paragraph{Stock price series.} All three stock price series fail to reject
+the ADF null of a unit root on the level (p-values of 0.28, 0.66 and 0.85),
+while the KPSS firmly rejects stationarity. On first differences, all three
+ADF tests reject the unit root at the 1\% level. The combined evidence is
+unambiguous: \texttt{PX\_DIS}, \texttt{PX\_CMCSA} and \texttt{PX\_SONY} are
+$I(1)$ processes.
+
+\paragraph{Box office series.} The results are more nuanced and economically
+informative. The ADF test strongly rejects the null of a unit root on the
+level series for all three studios (test statistics of $-10.18$, $-8.17$ and
+$-11.23$, all with $p$-value $= 0.000$), suggesting stationarity in level. The
+KPSS results are mixed: for \texttt{BO\_DIS} the null of stationarity is not
+rejected at 5\% (p-value $\approx 0.07$), while for \texttt{BO\_CMCSA} and
+\texttt{BO\_SONY} it is rejected. This leads to an $I(0)$ conclusion for
+\texttt{BO\_DIS} and ambiguous results for the other two.
+
+This ambiguity for BO\_CMCSA and BO\_SONY warrants discussion, since the 
+$I(0)/I(1)$ classification is precisely what motivates the exclusion of box
+office revenues from the endogenous cointegration system. The ADF
+statistics are large ($-8.17$ and $-11.23$) and highly significant
+($p=0.000$), while the KPSS rejections are comparatively weak
+($p=0.010$--$0.012$). This asymmetry alone is suggestive. There is also a
+known issue with KPSS: it tends to over-reject stationarity when
+volatility is non-constant \cite{cavaliere2005}, which is exactly what we
+would expect here given the discrete, spiky nature of weekly box office
+releases (Figure~\ref{fig:series_log}). We therefore treat BO\_CMCSA and
+BO\_SONY as $I(0)$ alongside BO\_DIS, as a modeling assumption rather than
+an unambiguous conclusion.
+
+As a further robustness check, we re-ran the ADF and KPSS tests under the
+alternative treatment of zero-revenue weeks introduced in
+Section~\ref{ssec:preprocessing}, keeping true zeros and applying
+$\log(1+x)$ instead of linear interpolation prior to the log transform.
+Under this alternative specification, \texttt{BO\_CMCSA} and \texttt{BO\_SONY}
+remain classified as ambiguous, but \texttt{BO\_DIS} also becomes ambiguous
+(its KPSS level $p$-value falls from $0.074$ to $0.010$), so that all three
+box office series are ambiguous under this treatment. We view this as
+reinforcing, rather than undermining, the argument given above: since the
+KPSS classification is itself sensitive to a preprocessing choice that
+should be immaterial to the true persistence of the underlying series, this
+sensitivity is further evidence that the KPSS rejections reflect size
+distortion under volatility clustering rather than genuine non-stationarity.
+We therefore retain the $I(0)$ treatment of all three box office series
+under both preprocessing specifications, while flagging this as a modeling
+assumption rather than an unambiguous empirical conclusion.
+
+These findings are economically interpretable. Unlike equity prices, which
+theoretically follow a martingale under market efficiency and can drift
+indefinitely, box office revenues are bounded by the physical capacity of
+theatrical exhibition (number of screens, weekly attendance limits) and
+exhibit strong mean-reversion. The spike-and-revert pattern visible in
+Figure~\ref{fig:series_log}, driven by the discrete, heterogeneous nature of
+weekly releases, generates ACF profiles consistent with stationarity rather
+than a unit root.
+
+\paragraph{Modeling implication.} Given the $I(0)$ or ambiguous nature of the
+box office series and the $I(1)$ nature of the stock price series, a fully
+endogenous treatment of box office revenues within a Johansen cointegration
+framework is precluded. The Johansen procedure is applied exclusively to the
+system of three stock price series. Box office revenues are subsequently
+incorporated as exogenous variables in the short-run VAR-X framework.
+
+% =============================================================================
+% VAR SPECIFICATION
+% =============================================================================
+
+\FloatBarrier
+\section{VAR Specification}
+\label{sec:varspec}
+
+By Definition~\ref{def:var}, the system (\texttt{PX\_DIS},
+\texttt{PX\_CMCSA}, \texttt{PX\_SONY}) admits a causal VAR($p$)
+representation provided $\det \Phi(z) \neq 0$ for $|z| \leq 1$, a condition
+checked empirically below through the companion matrix roots.
+
+\subsection{Lag order selection}
+
+Prior to the Johansen test, a VAR model is estimated on the three log stock
+price series in order to determine the appropriate lag order $p$. We fit VAR
+models for $p = 1, \ldots, 12$ and compare the two information criteria of
+Remark~\ref{rem:ic}, AIC and BIC.
+
+\begin{table}[htbp]
+\centering
+\caption{Information criteria by lag order for the VAR on \texttt{PX\_DIS},
+\texttt{PX\_CMCSA}, \texttt{PX\_SONY}}
+\label{tab:var_lag}
+\begin{tabular}{ccc}
+\toprule
+\textbf{Lag} & \textbf{AIC} & \textbf{BIC} \\
+\midrule
+1  & $-19.3135$ & $-19.2587$ \\
+2  & $-19.3391$ & $-19.2431$ \\
+3  & $-19.3430$ & $-19.2059$ \\
+4  & $-19.3630$ & $-19.1846$ \\
+5  & $-19.3849$ & $-19.1652$ \\
+6  & $-19.3869$ & $-19.1257$ \\
+7  & $-19.4032$ & $-19.1006$ \\
+8  & $\mathbf{-19.4249}$ & $-19.0808$ \\
+9  & $-19.4401$ & $-19.0544$ \\
+10 & $-19.4475$ & $-19.0201$ \\
+11 & $-19.4434$ & $-18.9743$ \\
+12 & $-19.4493$ & $-18.9385$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\begin{minipage}{0.95\linewidth}
+\footnotesize Bold: AIC minimum. BIC minimized at $p=1$.
+Note: the AIC, BIC, and HQIC values reported in this table are computed
+independently for each lag order $p$ via separate calls to \texttt{VAR.fit(p)}, so
+that each model is estimated on $T-p$ effective observations; consequently,
+criteria for different values of $p$ are not calculated on a common sample
+and are not directly comparable term-by-term. The automatic lag selection
+reported in the text (AIC: $p=8$) instead uses \texttt{statsmodels}' \texttt{select\_order()}
+procedure, which estimates all candidate models on a common, truncated
+sample ($T-\text{max lag}$) to ensure a valid comparison across lag orders. This
+is the standard and econometrically appropriate method for lag-order
+selection, and is the one retained for the analysis.
+\end{minipage}
+\end{table}
+
+The two criteria disagree: AIC selects $p = 8$, while BIC selects $p = 1$ 
+(see note under Table~\ref{tab:var_lag} regarding the sample-comparability issue 
+underlying this selection). This divergence is common in financial time 
+series, where AIC tends to favour richer dynamics while BIC penalises 
+model complexity more heavily.
+The choice is resolved by residual diagnostics.
+
+\subsection{Residual diagnostics and final lag selection}
+\label{ssec:lagdiag}
+
+A well-specified VAR should leave empirical residual autocovariances close to
+zero. The Portmanteau test \cite{lutkepohl2005} aggregates these residual
+autocovariances across lags into a single joint test statistic. We initially
+applied the Portmanteau test for residual autocorrelation (20 lags)
+sequentially to VAR($p$) models for $p = 1, \ldots, 6$ and stopped at the
+first lag order that failed to reject the null hypothesis of no residual
+autocorrelation at the 5\% level, namely $p = 6$ (Portmanteau $p$-value
+$= 0.0625$). However, this ``first pass'' stopping rule does not by itself
+justify preferring $p = 6$ over the AIC-preferred $p = 8$ reported in
+Table~\ref{tab:var_lag}, since it leaves open whether a higher lag order
+would yield an equally or more favourable residual diagnostic. We therefore
+extended the Portmanteau test to the full range $p = 1, \ldots, 12$ used for
+the AIC/BIC comparison; the complete results are reported in
+Table~\ref{tab:portmanteau}.
+
+\begin{table}[htbp]
+\centering
+\caption{Portmanteau test $p$-values by lag order, $p = 1,\ldots,12$
+(nlags = 20)}
+\label{tab:portmanteau}
+\begin{tabular}{cccc}
+\toprule
+\textbf{Lag} & \textbf{Portmanteau statistic} & \textbf{Portmanteau $p$-value} & \textbf{Decision} \\
+\midrule
+1  & 258.42 & 0.0000 & Reject \\
+2  & 227.78 & 0.0005 & Reject \\
+3  & 203.01 & 0.0042 & Reject \\
+4  & 194.65 & 0.0032 & Reject \\
+5  & 168.52 & 0.0267 & Reject \\
+6  & 151.21 & 0.0625 & Do not reject \\
+7  & 128.96 & 0.2119 & Do not reject \\
+8  & 114.77 & $\mathbf{0.3098}$ & \textbf{Do not reject} \\
+9  & 106.77 & 0.2791 & Do not reject \\
+10 & 105.80 & 0.1222 & Do not reject \\
+11 &  90.26 & 0.2257 & Do not reject \\
+12 &  85.48 & 0.1325 & Do not reject \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\begin{minipage}{0.95\linewidth}
+\footnotesize Bold: highest Portmanteau $p$-value (cleanest residual
+diagnostic) over the full range tested.
+\end{minipage}
+\end{table}
+
+Extending the search reveals that $p = 8$ is in fact the lag order with the
+single highest Portmanteau $p$-value ($0.3098$) over the entire range
+$p = 1, \ldots, 12$, higher not only than $p = 6$, but also than every
+$p = 9, \ldots, 12$. Moreover, $p = 8$ coincides with the AIC-preferred lag
+order from Table~\ref{tab:var_lag}. There is therefore no parsimony
+trade-off to justify preferring $p = 6$: $p = 8$ simultaneously achieves a
+markedly cleaner residual diagnostic (Portmanteau $p$-value $0.3098$ versus
+$0.0625$, the latter only marginally above the 5\% threshold) and a better
+(lower) AIC ($-19.4249$ versus $-19.3869$). We accordingly revise the lag
+order choice to $p = 8$ and use this specification throughout the remainder
+of the paper.
+
+The VAR(8) model is confirmed to be stable (all roots of the companion matrix
+lie strictly inside the unit circle), satisfying the causality condition of
+Definition~\ref{def:var}, and yields an AIC of $-19.425$, a BIC of $-19.081$,
+and an HQIC of $-19.295$. Residual non-normality is detected (joint
+normality test $p$-value $= 0.000$), but this is expected for weekly
+financial data with heavy tails and does not affect the consistency of the
+Johansen estimator \cite{johansen1991}. The lag order $p = 8$ is therefore
+retained, with $p - 1 = 7$ lagged differences passed to the cointegration
+procedure.
+
+The three log stock price series exhibit upward trends over the full
+sample, consistent with $I(1)$ behavior, and the VAR(8) residuals
+oscillate around zero without visible structure, consistent with the
+Portmanteau result ($p=0.310$).
+
+% =============================================================================
+% COINTEGRATION ANALYSIS
+% =============================================================================
+
+\FloatBarrier
+\section{Cointegration Analysis}
+\label{sec:coint}
+
+\subsection{Johansen cointegration test}
+
+The Johansen test is applied to the system (\texttt{PX\_DIS},
+\texttt{PX\_CMCSA}, \texttt{PX\_SONY}) with $p - 1 = 7$ lagged differences and
+\texttt{det\_order = 0} (restricted constant, no trend). The price series clearly drift upward, which raises the question of
+whether a trend term (\texttt{det\_order = 1}) would be more appropriate
+than the restricted constant used here. Running the test under all three
+deterministic specifications (\texttt{det\_order} $\in \{-1, 0, 1\}$,
+holding $p-1=7$ fixed) settles this: the trace and max-eigenvalue
+statistics agree in every case, and none of the trace statistics for
+$r \leq 0$ ($23.97$, $20.65$, $22.77$) gets close to its 95\% critical
+value ($29.80$, $24.28$, $35.01$). The no-cointegration conclusion does
+not depend on this choice. The
+maximum eigenvalue statistic $J_{\max}(r)$ of Definition~\ref{def:coint} is
+reported in Table~\ref{tab:johansen} for each candidate rank under the
+retained \texttt{det\_order = 0} specification, alongside the
+trace statistic as an additional check.
+
+\begin{table}[htbp]
+\centering
+\caption{Johansen cointegration test ($p-1=7$ lagged differences): trace and
+maximum eigenvalue statistics}
+\label{tab:johansen}
+\begin{tabular}{lccccl}
+\toprule
+$H_0$ & \textbf{Test} & \textbf{Statistic} & \textbf{CV 90\%} & \textbf{CV 95\%}
+& \textbf{Reject at 5\%?} \\
+\midrule
+$r \leq 0$ & Trace & $23.973$ & $27.067$ & $29.796$ & No \\
+$r \leq 1$ & Trace & $12.261$ & $13.429$ & $15.494$ & No \\
+$r \leq 2$ & Trace & $\phantom{0}1.466$ & $\phantom{0}2.706$ & $\phantom{0}3.842$ & No \\
+\midrule
+$r = 0$ & Max Eigenvalue & $11.712$ & $18.893$ & $21.131$ & No \\
+$r = 1$ & Max Eigenvalue & $10.795$ & $12.297$ & $14.264$ & No \\
+$r = 2$ & Max Eigenvalue & $\phantom{0}1.466$ & $\phantom{0}2.706$ & $\phantom{0}3.842$ & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Both tests fail to reject $H_0 : r = 0$ at the 5\% significance level: the
+maximum eigenvalue statistic of $11.712$ is well below its 95\% critical
+value of $21.131$, and the trace statistic of $23.973$ is likewise below its
+95\% critical value of $29.796$; both statistics remain below their
+respective critical values at $r = 1$ and $r = 2$ as well. The three
+estimated eigenvalues are $0.0107$, $0.0099$, and $0.0013$, all very close
+to zero. The test therefore fails to reject the null of no cointegration at
+every candidate rank, and the small magnitude of the eigenvalues provides
+little evidence in favor of a cointegrating relation among the three
+series; strictly speaking, this is an absence of evidence for cointegration
+rather than positive evidence of its absence. These results are very close to those obtained under the
+originally considered $p = 6$ specification (maximum eigenvalue statistic
+$11.425$ for $r=0$), indicating that this conclusion is not sensitive
+to the choice between $p=6$ and $p=8$.
+
+\subsection{Discussion and modeling implication}
+
+The Johansen test fails to reject $r = 0$: we find no evidence that the
+stock prices of Walt Disney, Comcast/Universal, and Sony share a common
+long-run stochastic trend over the 2000--2020 period.
+
+This result is economically interpretable. While \texttt{PX\_DIS} and
+\texttt{PX\_CMCSA} display a very high contemporaneous correlation of $0.96$,
+contemporaneous correlation does not imply cointegration. The two U.S.\
+stocks move together at short horizons due to common exposure to U.S.\ equity
+market cycles, but their long-run drift paths are not tied by a common
+attractor. \texttt{PX\_SONY}, listed on the Tokyo Stock Exchange and
+denominated in yen, is subject to a fundamentally different macroeconomic
+environment, further reducing the likelihood of a system-wide cointegrating
+relationship.
+
+A secondary analysis restricted to \texttt{PX\_DIS} and \texttt{PX\_CMCSA}
+could test whether the two U.S.\ studio stocks are pairwise cointegrated, but
+is left for future research given the scope of the present study.
+
+\subsection{VAR in first differences}
+
+Given $r = 0$, no VECM can be estimated. The appropriate model for the
+$I(1)$ system is a VAR estimated on first-differenced log prices,
+$\Delta \mathbf{p}_t = (\Delta\texttt{PX\_DIS}_t, \Delta\texttt{PX\_CMCSA}_t,
+\Delta\texttt{PX\_SONY}_t)'$, i.e.\ a VAR on log-returns. The box office
+series, being $I(0)$, can be incorporated directly as exogenous regressors in
+this VAR-X framework, as detailed in Section~\ref{sec:varx}.
+
+% =============================================================================
+% VAR-X ESTIMATION, IRF AND FEVD
+% =============================================================================
+
+\FloatBarrier
+\section{VAR-X Estimation, Impulse Response Functions, and Variance Decomposition}
+\label{sec:varx}
+
+\subsection{VAR-X specification}
+
+Given $r = 0$ from the Johansen test, the appropriate model is a VAR on
+log-returns with box office revenues included as exogenous $I(0)$ regressors:
+
+\begin{equation}
+\Delta \mathbf{p}_t = \mathbf{c} + \sum_{k=1}^{8} \mathbf{A}_k \Delta \mathbf{p}_{t-k}
++ \mathbf{B} \mathbf{b}_t + \boldsymbol{\varepsilon}_t
+\end{equation}
+
+where $\Delta \mathbf{p}_t = (\Delta\texttt{PX\_DIS}_t, \Delta\texttt{PX\_CMCSA}_t,
+\Delta\texttt{PX\_SONY}_t)'$ is the vector of weekly log-returns,
+$\mathbf{b}_t = (\texttt{BO\_DIS}_t, \texttt{BO\_CMCSA}_t, \texttt{BO\_SONY}_t)'$
+is the vector of log box office revenues (exogenous), and $\mathbf{A}_k$,
+$\mathbf{B}$ are coefficient matrices. The lag order $p = 8$ is inherited from
+Section~\ref{sec:varspec}.
+
+Box office revenues are treated as exogenous regressors rather than
+incorporated into a larger endogenous VAR system for two reasons. First, as
+established in Section~\ref{sec:unitroot}, box office revenues are $I(0)$
+while stock prices are $I(1)$; a joint endogenous treatment within the
+Johansen framework of Section~\ref{sec:coint} is precluded by this
+heterogeneity. Second, the paper's focus is on whether box office helps
+explain return dynamics, not on modeling box office itself; treating it as
+exogenous is standard when a stationary covariate is believed to influence,
+but not be influenced by, the endogenous system at the frequency considered.
+A general distributed-lag specification ($\mathbf{b}_{t-1}, \mathbf{b}_{t-2},
+\ldots$ in equation (1)) is not pursued in the main specification, to keep
+the parameter count manageable; timing and persistence are instead explored
+via the lag-search Granger causality tests of Section~\ref{ssec:granger}.
+
+Equation (1) uses \emph{contemporaneous} box office $\mathbf{b}_t$ to
+explain the same week's returns $\Delta \mathbf{p}_t$. Since both series
+are aggregated over the same calendar week (Section~\ref{ssec:preprocessing}),
+there is no guarantee that box office information for a given week is
+available to investors before that week's return is realized, raising a
+legitimate concern about interpreting $\mathbf{B}$ as predictive rather
+than purely contemporaneous. This is addressed directly in
+Section~\ref{ssec:granger_timing} below,
+where we re-estimate the model using strictly lagged box office regressors
+$\mathbf{b}_{t-1}$ in place of $\mathbf{b}_t$.
+
+This specification extends the course's treatment of deterministic regressors
+in a VAR (Section 5.1 of \cite{hager2026}: $Y_t = C f_t + X_t$, where the mean
+is shifted by a coefficient matrix applied to known regressors $f_t$) to the
+case of stochastic but $I(0)$ exogenous regressors, replacing the
+deterministic vector $f_t$ by the stationary box office vector $\mathbf{b}_t$.
+
+The model passes residual diagnostics: the Portmanteau test yields a
+$p$-value of $0.407$, confirming the absence of residual autocorrelation, and
+the companion matrix is stable.
+
+All analyses were conducted in Python 3.11 using the packages
+\texttt{statsmodels} (VAR, Johansen test, Portmanteau test, Granger causality),
+\texttt{yfinance} (stock price download), \texttt{pandas} and \texttt{numpy}
+(data processing), and \texttt{matplotlib} (figures).
+
+\subsection{Significant coefficient estimates}
+
+Several coefficient estimates are statistically significant and economically
+interpretable; the complete set of estimated coefficients for all three
+equations (81 coefficients in total, including all non-significant ones) is
+provided as supplementary material in the code repository referenced under
+Code Availability, to allow full transparency without reproducing the entire
+coefficient matrix here.
+
+\paragraph{Box office as exogenous regressor.}
+In the equation for $\Delta\texttt{PX\_DIS}$, the coefficient on
+$\texttt{BO\_SONY}$ is $-0.00196$ ($p = 0.012$). This indicates that Sony's
+weekly box office revenue is negatively associated with Disney's stock
+return \emph{within the same week}, consistent with competitive dynamics: a
+strong Sony release captures audience share at the expense of Disney's
+expected performance, dampening investor sentiment toward Disney, in line
+with event-study evidence that a studio's stock reaction to a rival's
+release depends on the competitive and expectational context surrounding
+it \cite{joshi2009}. This is
+the only exogenous box office coefficient significant at the 5\% level under
+the contemporaneous VAR(8)-X specification. Because $\texttt{BO\_SONY}$ and
+$\Delta\texttt{PX\_DIS}$ are both realized over the same calendar week, this
+coefficient reflects within-week co-movement rather than an unambiguously
+predictive relationship; Section~\ref{ssec:granger_timing} below shows that
+this specific coefficient does not survive replacing the contemporaneous
+regressor with a strictly one-week-lagged one, and should accordingly be
+interpreted with caution.
+
+\paragraph{Cross-market return dynamics.}
+In the equation for $\Delta\texttt{PX\_CMCSA}$, the lagged Disney returns
+$\Delta\texttt{PX\_DIS}_{t-1}$ ($+0.099$, $p = 0.010$) and
+$\Delta\texttt{PX\_DIS}_{t-2}$ ($+0.104$, $p = 0.007$) are both positive and
+significant. Disney returns thus predict Comcast returns one to two weeks
+ahead, suggesting that Disney acts as a sector bellwether whose valuation
+movements propagate to Comcast. The own-lags $\Delta\texttt{PX\_CMCSA}_{t-1}$
+($-0.131$, $p = 0.0002$) and $\Delta\texttt{PX\_CMCSA}_{t-2}$ ($-0.102$,
+$p = 0.004$) are significant and negative, pointing to strong mean-reversion
+in Comcast weekly returns.
+
+Extending the lag order to $p = 8$ also uncovers three further significant
+cross- and own-lag effects that were mechanically unavailable under the
+$p=6$ specification. In the equation for $\Delta\texttt{PX\_SONY}$,
+$\Delta\texttt{PX\_CMCSA}_{t-4}$ has a negative and significant coefficient
+($-0.087$, $p = 0.038$). In the equation for $\Delta\texttt{PX\_DIS}$, its
+own sixth lag is negative and significant ($-0.080$, $p = 0.030$), while
+$\Delta\texttt{PX\_SONY}_{t-6}$ has a positive and significant coefficient
+($+0.065$, $p = 0.017$). In the equation for $\Delta\texttt{PX\_CMCSA}$,
+$\Delta\texttt{PX\_SONY}_{t-7}$ has a negative and strongly significant
+coefficient ($-0.098$, $p = 0.0006$). These longer-lag effects should be
+interpreted with some caution given the larger number of coefficients
+estimated at $p=8$, but they do not alter the qualitative pattern of
+Disney-led cross-market propagation described above.
+
+\subsection{Granger causality tests}
+\label{ssec:granger}
+
+Table~\ref{tab:granger} reports bivariate Granger causality tests for all
+nine box-office-to-return pairs. For each pair, the reported ``best lag''
+is selected \emph{a posteriori}: we compute the $F$-test $p$-value at
+every lag from 1 to 8 and report the minimum, in the sense of
+Remark~\ref{rem:granger}, rather than fixing a lag on a priori grounds.
+This specification search introduces a further source of multiplicity
+beyond the nine pairs (up to $9 \times 8 = 72$ implicit tests). The
+Bonferroni and Benjamini-Hochberg corrections applied below account only
+for the nine reported pairs and should be read as a lower bound on the
+true multiple-testing burden, reinforcing the exploratory (rather than
+confirmatory) nature of these results.
+
+\begin{table}[htbp]
+\centering
+\caption{Granger causality tests: BO series $\rightarrow$ PX log-return series}
+\label{tab:granger}
+\begin{tabular}{llccc}
+\toprule
+\textbf{Cause} & \textbf{Effect} & \textbf{Best lag} & \textbf{$p$-value}
+& \textbf{Reject H$_0$ at 5\%?} \\
+\midrule
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_DIS}   & 3 & 0.092 & No \\
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_CMCSA} & 3 & 0.067 & No \\
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_SONY}  & 2 & 0.137 & No \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_DIS}   & 8 & 0.015 & \textbf{Yes} \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_CMCSA} & 1 & 0.117 & No \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_SONY}  & 1 & 0.042 & \textbf{Yes} \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_DIS}   & 3 & 0.025 & \textbf{Yes} \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_CMCSA} & 1 & 0.230 & No \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_SONY}  & 1 & 0.109 & No \\
+\bottomrule
+\multicolumn{5}{l}{\footnotesize H$_0$: the cause series does not
+Granger-cause the effect series. $F$-test, maxlag = 8.}
+\end{tabular}
+\end{table}
+
+Two relationships clear the 5\% bar as before: Sony's box office
+Granger-causes Disney's returns three weeks out ($p = 0.025$), and
+Universal's Granger-causes Sony's returns the following week
+($p = 0.042$). Pushing the lag search out to 8 also turns up something
+new: Universal's box office now Granger-causes Disney's returns as well,
+at lag 8 ($p = 0.015$).
+
+These three nominally significant $p$-values should be interpreted with
+caution regarding multiple testing. Applying a Bonferroni correction
+(threshold $=0.05/9\approx0.0056$) or Benjamini-Hochberg ($q=0.05$) to the
+full set of nine $p$-values, none remains significant: all three corrected
+thresholds exceed the smallest observed $p$-values. These findings should
+therefore be regarded as suggestive rather than robust evidence. We report
+uncorrected results for consistency with the exploratory nature of testing
+all nine pairs, but temper the interpretation accordingly throughout.
+
+Does this hold up under a different treatment of zero-revenue weeks?
+Switching to the $\log(1+x)$, zeros-kept specification
+(Section~\ref{ssec:preprocessing}) flips 4 of the 9 significance decisions
+(Table~\ref{tab:granger_robust}). \texttt{BO\_CMCSA}$\to\Delta$\texttt{PX\_SONY}
+($p$: $0.042 \to 0.089$) and \texttt{BO\_CMCSA}$\to\Delta$\texttt{PX\_DIS}
+($p$: $0.015 \to 0.079$) both drop out, but
+\texttt{BO\_SONY}$\to\Delta$\texttt{PX\_DIS} holds up under both
+specifications ($p=0.025$/$0.011$), the only one of the three that does.
+Conversely,
+\texttt{BO\_DIS}$\to\Delta$\texttt{PX\_DIS} ($p$: $0.092 \to 0.006$) and
+\texttt{BO\_DIS}$\to\Delta$\texttt{PX\_CMCSA} ($p$: $0.067 \to 0.020$)
+become significant only under the alternative.
+
+\begin{table}[htbp]
+\centering
+\caption{Sensitivity of Granger causality decisions to the treatment of
+zero-revenue weeks (baseline: linear interpolation; alternative:
+$\log(1+x)$ with true zeros kept), VAR(8)-X specification}
+\label{tab:granger_robust}
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Cause} & \textbf{Effect} & \textbf{$p$ (baseline)} & \textbf{$p$ (alt.)}
+& \textbf{Reject at 5\%? (base / alt.)} & \textbf{Flip?} \\
+\midrule
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_DIS}   & 0.092 & 0.006 & No / \textbf{Yes} & Yes \\
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_CMCSA} & 0.067 & 0.020 & No / \textbf{Yes} & Yes \\
+\texttt{BO\_DIS}   & $\Delta$\texttt{PX\_SONY}  & 0.137 & 0.084 & No / No & No \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_DIS}   & 0.015 & 0.079 & \textbf{Yes} / No & Yes \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_CMCSA} & 0.117 & 0.090 & No / No & No \\
+\texttt{BO\_CMCSA} & $\Delta$\texttt{PX\_SONY}  & 0.042 & 0.089 & \textbf{Yes} / No & Yes \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_DIS}   & 0.025 & 0.011 & \textbf{Yes} / \textbf{Yes} & No \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_CMCSA} & 0.230 & 0.078 & No / No & No \\
+\texttt{BO\_SONY}  & $\Delta$\texttt{PX\_SONY}  & 0.109 & 0.451 & No / No & No \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize 4 of 9 significance decisions flip under the alternative treatment.}
+\end{tabular}
+\end{table}
+
+Under the baseline treatment, the significant Granger relationships are
+exclusively \emph{cross-studio}: no studio's box office Granger-causes its
+own returns. This is not fully robust, however: under the alternative
+zero-handling specification, \texttt{BO\_DIS} does Granger-cause
+$\Delta\texttt{PX\_DIS}$ ($p = 0.006$). We therefore treat this pattern as
+a feature of the baseline specification, noting that
+\texttt{BO\_SONY}$\to\Delta\texttt{PX\_DIS}$ is the only relationship both
+cross-studio and robust to preprocessing, out of the three nominally
+significant ones. If genuine, this would still be consistent with box
+office carrying sectoral demand information priced across competitors,
+though the evidence is weaker than the baseline results alone suggest.
+
+\subsection{Robustness to the timing of the box office regressor}
+\label{ssec:granger_timing}
+
+Equation (1) uses contemporaneous box office $\mathbf{b}_t$ to explain the
+same week's returns. Since both series are aggregated over the same
+calendar week (Section~\ref{ssec:preprocessing}), a significant coefficient
+cannot on its own rule out reverse influence. We therefore re-estimated the
+model with $\mathbf{b}_{t-1}$, which rules out reverse influence by
+construction (Portmanteau $p=0.399$, stable).
+
+\begin{table}[htbp]
+\centering
+\caption{Box office exogenous coefficients whose significance status
+changes between the contemporaneous ($\mathbf{b}_t$) and one-week-lagged
+($\mathbf{b}_{t-1}$) specification (3 of 9 pairs; remaining 6 pairs are
+non-significant under both specifications and are reported in full in the
+code repository)}
+\label{tab:bo_timing}
+\small
+\begin{tabular}{llcccc}
+\toprule
+\textbf{Effect} & \textbf{Regressor} & \textbf{Coef.\ (contemp.)} & \textbf{$p$ (contemp.)}
+& \textbf{Coef.\ (lag 1)} & \textbf{$p$ (lag 1)} \\
+\midrule
+$\Delta$\texttt{PX\_SONY}  & \texttt{BO\_DIS}   &  0.0017  & 0.107 &  0.0021 & \textbf{0.047} \\
+$\Delta$\texttt{PX\_CMCSA} & \texttt{BO\_CMCSA} & $-0.0018$ & 0.083 & $-0.0022$ & \textbf{0.035} \\
+$\Delta$\texttt{PX\_DIS}   & \texttt{BO\_SONY}  & $\mathbf{-0.0020}$ & \textbf{0.012} & $-0.0015$ & 0.053 \\
+\bottomrule
+\multicolumn{6}{l}{\footnotesize Bold: significant at the 5\% level.} \\
+\end{tabular}
+\end{table}
+
+The results are mixed. Most notably, the only exogenous coefficient
+significant contemporaneously ($\texttt{BO\_SONY} \to \Delta\texttt{PX\_DIS}$,
+$-0.00196$, $p=0.012$) does \emph{not} survive the switch to a lagged
+regressor ($-0.00150$, $p=0.053$), suggesting partial within-week
+simultaneity rather than a genuine predictive effect. Conversely, two
+coefficients become significant only under the lagged specification
+($\texttt{BO\_DIS}\to\Delta$\texttt{PX\_SONY}, $p=0.047$;
+$\texttt{BO\_CMCSA}\to\Delta$\texttt{PX\_CMCSA}, $p=0.035$). Neither
+specification dominates; the lagged version is more defensible for a
+predictive interpretation, while the contemporaneous one (the paper's main
+specification) is better read as within-week co-movement.
+
+\subsection{Impulse response functions}
+
+By Proposition~\ref{prop:ma}, the impulse response coefficients are precisely
+the moving-average matrices $\Psi_j$ of the causal representation of the
+VAR-X system, so that $\partial X_{t+j}/\partial Z_t = \Psi_j$. Because the
+reduced-form innovations are contemporaneously correlated, they cannot be
+interpreted individually as isolated ``shocks''; the orthogonalized IRFs
+below instead apply a Cholesky factorization $\widehat{\Sigma} = PP'$ to the
+orthogonalized shocks $P^{-1}\boldsymbol{\varepsilon}_t$
+\cite{lutkepohl2005}. This imposes a recursive causal ordering: under the
+baseline (\texttt{DIS}, \texttt{CMCSA}, \texttt{SONY}), a \texttt{DIS}
+shock may affect \texttt{CMCSA} and \texttt{SONY} contemporaneously, a
+\texttt{CMCSA} shock may affect \texttt{SONY} but not \texttt{DIS}, and a
+\texttt{SONY} shock affects neither. This ordering is a statistical
+convenience rather than an economic identification scheme, and the
+resulting responses are sensitive to it (Table~\ref{tab:cholesky_robust});
+claims below should be read as conditional on this choice.
+
+Figure~\ref{fig:irf} displays the orthogonalized IRFs for the VAR(8)-X system
+over a 12-week horizon.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.72\textwidth]{plots/irf.pdf}
+    \caption{Orthogonalized impulse response functions for the VAR(8)-X
+    model on log-returns, under the baseline Cholesky ordering (DIS, CMCSA,
+    SONY). Rows indicate the responding series; columns indicate the
+    shocked series. The horizontal axis is the horizon in weeks after the
+    shock; the vertical axis is the response of the weekly log-return to a
+    one-standard-deviation orthogonalized shock. Dashed lines represent 90\%
+    confidence bands; a response is statistically distinguishable from zero
+    at a given horizon when the shaded/dashed band does not contain the
+    zero line at that horizon.}
+    \label{fig:irf}
+\end{figure}
+
+The diagonal panels confirm that own shocks decay to zero within 1--2 weeks,
+consistent with near-martingale returns under weak market efficiency.
+Off-diagonal, the notable pattern is \texttt{dPX\_DIS} $\rightarrow$
+\texttt{dPX\_CMCSA} (middle-left): a positive Disney shock generates a
+significant Comcast response over the first three weeks (90\% band
+excludes zero for horizons 0--3, Figure~\ref{fig:irf}), not mirrored in
+reverse (\texttt{dPX\_CMCSA} $\rightarrow$ \texttt{dPX\_DIS} is
+indistinguishable from zero throughout), consistent with the asymmetric
+leadership pattern, conditional on the Cholesky ordering. All responses
+are absorbed by week 8, as expected given $r = 0$.
+
+\FloatBarrier
+\subsection{Forecast error variance decomposition}
+
+
+
+By Proposition~\ref{prop:ma}, the $h$-step forecast error variance
+$\sum_{j=0}^{h-1} \Psi_j \Sigma \Psi_j^{\top}$ decomposes by shock origin into
+the percentages reported in Table~\ref{tab:fevd} at horizons 1, 4, 8, and 10
+weeks.
+
+\begin{table}[htbp]
+\centering
+\caption{Forecast error variance decomposition (\%), VAR(8)-X}
+\label{tab:fevd}
+\small
+\begin{tabular}{llccc}
+\toprule
+\textbf{Response} & \textbf{Horizon} & \textbf{Shock: dPX\_DIS}
+& \textbf{Shock: dPX\_CMCSA} & \textbf{Shock: dPX\_SONY} \\
+\midrule
+$\Delta$\texttt{PX\_DIS}   &  1 & 100.00 &   0.00 &   0.00 \\
+                            &  4 &  99.42 &   0.13 &   0.45 \\
+                            &  8 &  98.53 &   0.24 &   1.23 \\
+                            & 10 &  98.47 &   0.26 &   1.27 \\
+\midrule
+$\Delta$\texttt{PX\_CMCSA} &  1 &  24.30 &  75.70 &   0.00 \\
+                            &  4 &  24.19 &  75.67 &   0.14 \\
+                            &  8 &  24.17 &  74.51 &   1.33 \\
+                            & 10 &  24.12 &  74.24 &   1.64 \\
+\midrule
+$\Delta$\texttt{PX\_SONY}  &  1 &  17.50 &   1.39 &  81.11 \\
+                            &  4 &  17.88 &   1.79 &  80.33 \\
+                            &  8 &  17.92 &   2.33 &  79.75 \\
+                            & 10 &  18.06 &   2.34 &  79.60 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Sensitivity of the DIS $\to$ CMCSA and DIS $\to$ SONY variance
+contributions ($h=10$) to Cholesky ordering, compared with the
+order-invariant generalized FEVD (Pesaran and Shin, 1998), VAR(8)-X}
+\label{tab:cholesky_robust}
+\begin{tabular}{lcc}
+\toprule
+Method & CMCSA $\leftarrow$ DIS & SONY $\leftarrow$ DIS \\
+\midrule
+Cholesky, order (DIS, CMCSA, SONY) & 24.12\% & 18.06\% \\
+Cholesky, order (SONY, CMCSA, DIS) & 1.84\% & 0.91\% \\
+Cholesky, order (CMCSA, DIS, SONY) & 1.86\% & 9.76\% \\
+Generalized FEVD (order-invariant) & 18.36\% & 14.28\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The FEVD above relies on a Cholesky factorization of $\Sigma$, requiring
+an ordering on contemporaneous relationships. The baseline ordering (DIS,
+CMCSA, SONY) is not economically motivated, so its sensitivity is assessed
+directly. Table~\ref{tab:cholesky_robust} reports the DIS-attributable
+share of CMCSA's and SONY's $h=10$ variance under two alternative
+orderings, plus the order-invariant generalized FEVD (Pesaran and Shin,
+1998). Results are highly sensitive: DIS's contribution to CMCSA's
+variance ranges from $1.84\%$ to $24.12\%$, and to SONY's from $0.91\%$ to
+$18.06\%$. The generalized FEVD yields intermediate values ($18.36\%$ for
+CMCSA, $14.28\%$ for SONY), lower than baseline but confirming that
+non-trivial, asymmetric transmission persists under an order-invariant
+specification. We retain the qualitative conclusion of Disney's
+disproportionate role, revising the magnitude downward and treating the
+baseline Cholesky figures as illustrative rather than as the primary
+evidence.
+
+Disney's forecast variance is almost entirely self-determined: $98.5\%$ at
+horizon 10. The generalized FEVD tells a more moderate story than the raw
+Cholesky numbers. DIS shocks explain $18.4\%$ of Comcast's variance and
+$14.3\%$ of Sony's at that horizon, both noticeably lower than the
+baseline figures ($24.1\%$ and $18.1\%$). Reassuringly, these numbers
+barely move when we go back to the original $p=6$ specification
+($17.7\%/14.1\%$), so the choice of lag order is not driving this result.
+
+\subsection{Out-of-sample forecasting evaluation}
+\label{ssec:forecast_eval}
+
+The Granger causality and coefficient results above are in-sample:
+significance in the estimation sample does not guarantee better
+out-of-sample forecasts. To assess the VAR(8)-X model's practical
+predictive value, we conducted an expanding-window exercise: from an
+80\%/20\% train/test split (876 training observations), each model is
+fully re-estimated at every step, forecasting one week ahead, yielding
+219 out-of-sample forecasts. Four models are compared at $p=8$: a naive
+(zero-return) benchmark; univariate AR(8); VAR(8) without box office; and
+the full VAR(8)-X. For VAR(8)-X, the box office regressor for the
+forecast week is assumed known (perfect foresight, since forecasting box
+office itself is outside this paper's scope), favoring the VAR-X model
+relative to a fully operational setup.
+
+\begin{table}[htbp]
+\centering
+\caption{Out-of-sample one-step-ahead forecast accuracy (RMSE, MAE),
+averaged across the three return series, $n=219$ forecasts}
+\label{tab:forecast_eval}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Model} & \textbf{RMSE} & \textbf{MAE} \\
+\midrule
+Naive (zero return) & \textbf{0.03648} & \textbf{0.02636} \\
+AR(8), univariate    & 0.03657 & 0.02651 \\
+VAR(8), no box office & 0.03702 & 0.02712 \\
+VAR(8)-X (full model) & 0.03693 & 0.02710 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The naive benchmark achieves the lowest average RMSE and MAE; none of the
+richer models improves on it. VAR(8)-X forecasts marginally better than
+VAR(8) without box office ($-0.24\%$ RMSE), but both underperform AR(8)
+and the naive benchmark ($+1.25\%$ RMSE relative to naive). This is
+consistent with the near-martingale behavior of returns: the in-sample
+Granger signal of Section~\ref{ssec:granger} does not translate into a
+measurable out-of-sample advantage, reinforcing the paper's framing of the
+box office-return relationship as suggestive rather than of demonstrated
+practical value.
+
+% =============================================================================
+% CONCLUSION AND OUTLOOK
+% =============================================================================
+
+\FloatBarrier
+\section{Conclusion and outlook}
+\label{sec:conclusion}
+
+This paper set out to investigate two questions: whether the equity
+valuations of major Hollywood studio conglomerates share common long-run
+stochastic trends, and whether weekly box office revenues help explain the
+short-run dynamics of studio stock returns.
+
+On the first question, the Johansen cointegration test applied to the system
+of log stock prices of Walt Disney (\texttt{DIS}), Comcast (\texttt{CMCSA}),
+and Sony (\texttt{SONY}) over 2000--2020 fails to find evidence of
+cointegration ($r = 0$). Despite operating in the same industry, we find no
+evidence that the three firms share a common attractor in the long run. This is attributable
+in part to the heterogeneous nature of the system: \texttt{PX\_SONY} is a
+Japanese asset subject to a distinct macroeconomic environment, while the two
+U.S.\ stocks, despite exhibiting high contemporaneous correlation ($\rho =
+0.96$), do not exhibit the error-correction dynamics that cointegration would
+entail.
+
+On the second question, the VAR(8)-X model identifies three nominally
+significant Granger causal relationships (Section~\ref{ssec:granger}), none
+surviving multiple-testing correction: Sony predicting Disney's returns at
+lag 3, Universal predicting Sony's at lag 1, and Universal predicting
+Disney's at lag 8. Only Sony$\to$Disney is also robust to the alternative
+zero-handling treatment; the other two lose significance under it. These
+results should therefore be read as, at most, suggestive of a single
+cross-studio spillover (Sony's box office predicting Disney's returns)
+rather than conclusive evidence of a broader pattern. The baseline finding
+that no studio Granger-causes its own returns is likewise not fully
+robust: under the alternative specification, Disney's own box office does
+Granger-cause its own returns, so this is presented as a feature of the
+baseline specification rather than an unqualified result.
+
+The impulse response and variance decomposition jointly suggest Disney
+plays an asymmetric role in cross-market transmission, though the
+magnitude depends on the identification scheme: order-invariant measures
+indicate a moderate DIS-attributable share of variance in Comcast
+($18.4\%$) and Sony ($14.3\%$) at horizon 10, lower than under baseline
+Cholesky (Table~\ref{tab:cholesky_robust}). This qualifies rather than
+overturns the finding, consistent with Disney's position as the largest
+capitalisation and producer of the broadest-reach franchises. All results
+are based on VAR(8), adopted after an extended Portmanteau diagnostic
+(Section~\ref{ssec:lagdiag}) showed it dominates VAR(6) on both
+residual-autocorrelation and AIC grounds; the Johansen conclusion and
+order-invariant FEVD were essentially unchanged relative to VAR(6), while
+nominally significant Granger relationships expanded from two to three
+without altering which finding (Sony$\to$Disney) is ultimately robust. An
+out-of-sample exercise (Section~\ref{ssec:forecast_eval}) further shows
+that none of the richer models, including VAR(8)-X, improves forecast
+accuracy over a naive benchmark, indicating the in-sample signal has not
+been shown to translate into practical forecasting value.
+
+\paragraph{Limitations.} Several limitations should be noted. The box office
+data covers domestic U.S.\ revenues only, omitting international theatrical
+markets which account for an increasing share of studio revenues. The sample
+period ends in 2020 and therefore includes only the onset of the Covid-19
+shock; a longer post-pandemic sample would allow analysis of the structural
+realignment between theatrical and streaming revenues. The Granger causality
+results involve marginal $p$-values, do not survive multiple-testing
+correction, and are only partly robust to the treatment of zero-revenue
+weeks (Section~\ref{ssec:granger}); only Sony$\to$Disney withstands both
+checks. This relationship should be read alongside a related result
+(Section~\ref{ssec:granger_timing}): the contemporaneous VAR-X coefficient
+on the same pair ($p=0.012$) does not survive replacing $\mathbf{b}_t$ with
+$\mathbf{b}_{t-1}$ ($p=0.053$). Though methodologically distinct, both
+concern the same relationship, and this fragility reinforces that even the
+paper's most-supported finding remains suggestive rather than firmly
+established. The lag order $p=8$, while dominating $p=6$ on the diagnostics
+of Section~\ref{ssec:lagdiag}, adds parameters, and the newly significant
+coefficients at $p=8$ warrant caution given the larger number of tests
+performed. Finally, the absence of cointegration may reflect genuine market
+segmentation or the power limitations of the Johansen test under
+near-unit-root dynamics and a heterogeneous panel including a non-U.S.\
+asset.
+
+\paragraph{Extensions.} Future work could extend the analysis to a larger
+cross-section of studios, incorporate streaming viewership data, or apply
+a structural VAR identification scheme, replacing the Cholesky ordering
+with economically motivated restrictions (e.g., sign restrictions or a
+market-capitalization-based ordering) to sharpen the IRF interpretation.
+
+% =============================================================================
+% CODE AVAILABILITY
+% =============================================================================
+
+\section*{Code availability}
+
+The code and data pipeline used to
+construct the dataset and produce the analysis reported above will be made
+available as a public GitHub repository upon the second submission.
+
+% =============================================================================
+% REFERENCES
+% =============================================================================
+
+\footnotesize
+\begin{thebibliography}{9}
+
+\bibitem{aroussi2024}
+R.~Aroussi,
+\emph{yfinance: Download market data from Yahoo! Finance's API}, Python
+package, 2024, \url{https://github.com/ranaroussi/yfinance}.
+
+\bibitem{cavaliere2005}
+G.~Cavaliere and A.~M.~R. Taylor,
+Stationarity tests under time-varying second moments,
+\emph{Econometric Theory} \textbf{21} (2005), no.~6, 1112--1129.
+
+\bibitem{devany1999}
+A.~De Vany and W.~D. Walls,
+Uncertainty in the movie industry: does star power reduce the terror of the
+box office?,
+\emph{Journal of Cultural Economics} \textbf{23} (1999), 285--318.
+
+\bibitem{dickey1979}
+D.~A. Dickey and W.~A. Fuller,
+Distribution of the estimators for autoregressive time series with a unit
+root,
+\emph{Journal of the American Statistical Association} \textbf{74} (1979),
+no.~366, 427--431.
+
+\bibitem{hager2026}
+P.~P. Hager,
+\emph{Multivariate Time Series Analysis},
+Lecture notes, University of Vienna, 2026.
+
+\bibitem{hongwei2025}
+S.~Hong and X.~Wei,
+Blockbuster or bust? Silver screen effect and stock returns,
+\emph{Review of Finance} \textbf{29} (2025), no.~2, 603--632.
+
+\bibitem{jilla2024}
+A.~Jilla,
+\emph{Movies Box Office Dataset (2000--2024)}, Kaggle, 2024,
+\url{https://www.kaggle.com/datasets/aditya126/movies-box-office-dataset-2000-2024}.
+
+\bibitem{johansen1991}
+S.~Johansen,
+Estimation and hypothesis testing of cointegration vectors in Gaussian vector
+autoregressive models,
+\emph{Econometrica} \textbf{59} (1991), no.~6, 1551--1580.
+
+\bibitem{joshi2009}
+A.~M. Joshi and D.~M. Hanssens,
+Movie advertising and the stock market valuation of studios: a case of
+``great expectations?'',
+\emph{Marketing Science} \textbf{28} (2009), no.~2, 239--250.
+
+\bibitem{kpss1992}
+D.~Kwiatkowski, P.~C.~B. Phillips, P.~Schmidt, and Y.~Shin,
+Testing the null hypothesis of stationarity against the alternative of a unit
+root,
+\emph{Journal of Econometrics} \textbf{54} (1992), 159--178.
+
+\bibitem{lutkepohl2005}
+H.~L\"utkepohl,
+\emph{New Introduction to Multiple Time Series Analysis},
+Springer, 2005.
+
+\end{thebibliography}
+
+\end{document}
